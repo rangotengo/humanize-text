@@ -5,6 +5,7 @@ are used. The recommended v1.5 Standard Pipeline therefore remains lightweight.
 """
 
 import importlib
+import os
 import time
 from dataclasses import dataclass
 
@@ -60,6 +61,7 @@ def create_api_app():
     """
     try:
         from fastapi import FastAPI
+        from fastapi.responses import FileResponse
         from pydantic import BaseModel
     except ImportError as exc:
         raise RuntimeError(
@@ -73,6 +75,11 @@ def create_api_app():
         method: str = "translation_chain"
         language: str = "en"
         tier: str = "standard"
+
+    @api.get("/", include_in_schema=False)
+    def api_index():
+        root = os.path.normpath(os.path.join(os.path.dirname(__file__), "..", ".."))
+        return FileResponse(os.path.join(root, "static", "index.html"))
 
     @api.post("/humanize")
     def api_humanize(request: HumanizeRequest):
@@ -113,7 +120,7 @@ def main(input_text, method, output, config, tier, language, serve):
             import uvicorn
         except ImportError as exc:
             raise click.ClickException(
-                "API dependencies are missing. Install fastapi, pydantic and uvicorn."
+                "API dependencies are missing. Install fastapi, pydantic and uvicorn to use --serve."
             ) from exc
         uvicorn.run(create_api_app(), host="0.0.0.0", port=8000)
         return
